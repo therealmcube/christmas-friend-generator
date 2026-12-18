@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pine: #0B3D2E;
+  --color-forest: #14532D;
+  --color-berry: #C62828;
+  --color-festive: #E53935;
+  --color-gold: #D4AF37;
+  --color-gold-light: #F3DC8A;
+  --color-snow: #FFFDF7;
+  --color-cream: #F8F5EB;
+  --color-evergreen: #081C15;
+
+  --font-display: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #081C15;
+    color: #081C15;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button, a, [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Subtle custom textures and gradients */
+.hero-surface {
+  background:
+    radial-gradient(ellipse 75% 55% at 72% 45%, rgba(212, 175, 55, 0.16), transparent 65%),
+    radial-gradient(ellipse 65% 60% at 15% 20%, rgba(20, 83, 45, 0.55), transparent 68%),
+    radial-gradient(ellipse 50% 45% at 85% 90%, rgba(198, 40, 40, 0.14), transparent 65%),
+    linear-gradient(160deg, #081C15 0%, #0B3D2E 48%, #103A29 100%);
+}
+
+.evergreen-card {
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(212, 175, 55, 0.12), transparent 60%),
+    linear-gradient(165deg, #0B3D2E 0%, #081C15 100%);
+}
+
+.gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #D4AF37 0%,
+    #F3DC8A 42%,
+    #FFFDF7 50%,
+    #F3DC8A 58%,
+    #D4AF37 100%
+  );
+  background-size: 220% auto;
+  animation: shimmer 5.5s linear infinite;
+}
+
+.gold-text-shimmer {
+  background: linear-gradient(
+    115deg,
+    #E7C85B 0%,
+    #FFF4C4 45%,
+    #D4AF37 75%,
+    #F3DC8A 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 6.5s ease-in-out infinite;
+}
+
+.festive-border {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.55), rgba(198, 40, 40, 0.28), rgba(212, 175, 55, 0.55));
+}
+
+.cream-pattern {
+  background-color: #F8F5EB;
+  background-image:
+    radial-gradient(rgba(11, 61, 46, 0.045) 1px, transparent 1px),
+    radial-gradient(rgba(212, 175, 55, 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+  background-position: 0 0, 18px 18px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.48;
+    filter: drop-shadow(0 0 2px currentColor);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px currentColor) drop-shadow(0 0 18px currentColor);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.light-bulb {
+  animation: twinkle var(--twinkle-duration, 2.8s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+.float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.pulse-glow {
+  animation: pulseGlow 3.6s ease-in-out infinite;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #081C15;
+}
+::-webkit-scrollbar-thumb {
+  background: #1B5E42;
+  border-radius: 999px;
+  border: 2px solid #081C15;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D4AF37;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
