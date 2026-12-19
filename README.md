@@ -1,58 +1,41 @@
 # Christmas Friend Generator 🎄
 
-An interactive, festive Christmas Friend (Secret Santa-style) web app built with **React**, **Vite**, **Tailwind CSS**, **Framer Motion**, and **Lucide React**.
+A multi-device, per-class **Christmas Friend** (Secret Santa) web app powered by **React**, **Vite**, **Tailwind CSS**, **Framer Motion**, **Lucide React**, and **Supabase**.
 
 ## Features
 
-- **Fair one-to-one pairing** using a cryptographically strong Fisher-Yates shuffle with circular assignment (`shuffled[(i + 1) % n]`) — zero self-assignments, every participant gives and receives exactly once.
-- **Participant management** with whitespace trimming, empty-input checks, case-insensitive duplicate prevention, festive emoji avatars, live count, and one-click removal.
-- **Magical generation animation** featuring a shaking gift box, golden glow, popping lid, falling snow, and confetti burst.
-- **Private Secret-Code Reveal** powered by the browser **Web Crypto API (PBKDF2 + AES-GCM)** so each friend decrypts only their own match with their personal code.
-- **PIN-protected Organizer Vault** to view, copy, or download the complete assignment list and participant secret codes as `.txt` files.
-- **Open Mode toggle** if you want all assignments shown immediately without secret codes.
-- **Festive UI & UX** with twinkling string lights, subtle snowfall (respects `prefers-reduced-motion`), illustrated Christmas tree, Web Share API support, confirmation modals for Regenerate/Reset, and toast notifications.
+- **Multi-Device Sync via Supabase:** Students join from their own phones or laptops using **Name + Class + Personal PIN/Password**.
+- **Per-Class Circles:** Every class has its own independent roster, organizer console, shareable invite link (`?class=10A`), and shuffle. Students only match with classmates in the same class.
+- **Real Server-Side Privacy & Security:**
+  - All 4 database tables (`classes`, `participants`, `assignments`, `sessions`) have **Row Level Security enabled** and direct `anon`/`authenticated` privileges **revoked** (`401 permission denied` on direct Data API reads).
+  - Personal PINs and Organizer PINs are hashed server-side with **bcrypt** (`pgcrypto`, per-user random salt).
+  - **5-attempt brute-force lockout** (15 minutes) with an organizer **Unlock** button.
+  - **256-bit opaque session tokens** stored SHA-256 hashed in `public.sessions` (7-day expiry, revoked on logout).
+  - **Database-enforced pairing invariants:** unique giver per class, unique receiver per class, `giver_id <> receiver_id`, and composite foreign keys preventing cross-class assignments.
+  - Cryptographic **Fisher-Yates shuffle + circular pairing** runs atomically inside Postgres.
+- **Organizer Console:** Create a class, share its invite link, view live roster & revealed progress (spoiler-free), manually add/remove/unlock students, shuffle, view/copy/download `.txt` assignments, regenerate, reset pairings, or delete the class.
+- **Festive UI & UX:** Twinkling Christmas lights, animated snowfall (respects `prefers-reduced-motion`), illustrated Christmas tree, gift-opening reveal animations, confirmation modals, and toast notifications.
 
-## Privacy & Storage Note
+## Environment Variables
 
-By default, assignments and secret codes are encrypted with AES-GCM and persisted in **this browser's `localStorage`** only. No plaintext assignments are stored on disk or kept in React state once the one-time setup handout modal is dismissed.
+Copy `.env.example` to `.env.local` and configure your Supabase project values:
 
-This mode works for pass-around reveals on a single device and **does not synchronize across separate devices**. For real multi-device play, connect a backend such as Supabase or Firebase with server-side access controls.
-
-## Getting Started
-
-```bash
-npm install
-npm run dev
+```env
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
 ```
+
+*(Only use the public **publishable** key in the frontend — never expose a `service_role` or secret key.)*
 
 ## Scripts
 
-- `npm run dev` — Start the Vite development server
-- `npm run build` — Build the production bundle into `dist/`
-- `npm run preview` — Preview the production build locally
-- `npm run lint` — Run Oxlint checks
-
-## Project Structure
-
-```text
-src/
-  components/
-    Navbar.jsx
-    Hero.jsx
-    HowItWorks.jsx
-    ParticipantForm.jsx
-    ParticipantList.jsx
-    ChristmasAnimation.jsx
-    Results.jsx
-    Footer.jsx
-    Snowfall.jsx
-    ChristmasTreeIllustration.jsx
-    ConfirmModal.jsx
-    Toast.jsx
-  utils/
-    generateAssignments.js
-    cryptoStorage.js
-  App.jsx
-  index.css
-  main.jsx
+```bash
+npm install
+npm run dev      # Start Vite dev server
+npm run build    # Build production bundle
+npm run lint     # Run Oxlint checks
 ```
+
+## Deploying to Vercel / Netlify
+
+Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to your hosting provider's environment variables before deploying.

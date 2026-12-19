@@ -72,10 +72,11 @@ export default function Navbar({ hasCircle, onNavigate }) {
   }, []);
 
   const links = [
-    { id: 'home', label: 'Home' },
-    { id: 'how-it-works', label: 'How It Works' },
-    { id: 'generate', label: 'Generate Friends' },
-    ...(hasCircle ? [{ id: 'results', label: 'Your Circle', highlight: true }] : []),
+    { id: 'home', label: 'Home', key: 'home' },
+    { id: 'how-it-works', label: 'How It Works', key: 'how-it-works' },
+    hasCircle
+      ? { id: 'generate', label: 'My Class', key: 'my-class', highlight: true }
+      : { id: 'generate', label: 'Generate Friends', key: 'generate' },
   ];
 
   const handleLinkClick = (id) => {
@@ -112,7 +113,7 @@ export default function Navbar({ hasCircle, onNavigate }) {
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
           {links.map((link) => (
             <button
-              key={link.id}
+              key={link.key}
               type="button"
               onClick={() => handleLinkClick(link.id)}
               className={`rounded-full px-4 py-2 text-sm font-medium transition ${
@@ -153,7 +154,7 @@ export default function Navbar({ hasCircle, onNavigate }) {
             <div className="flex flex-col gap-1 px-4 py-4">
               {links.map((link) => (
                 <button
-                  key={link.id}
+                  key={link.key}
                   type="button"
                   onClick={() => handleLinkClick(link.id)}
                   className={`flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${

@@ -6,7 +6,7 @@ const STEPS = [
     number: 'STEP 1',
     title: 'ADD YOUR FRIENDS',
     description:
-      'Enter the names of everyone participating in your Christmas celebration.',
+      'Your organizer creates the class. Students join from their own phones using Name + Class + a personal PIN.',
     icon: UserPlus,
     accent: 'from-[#14532D] to-[#0B3D2E]',
     badge: 'bg-[#14532D]/10 text-[#0B3D2E]',
@@ -16,7 +16,7 @@ const STEPS = [
     number: 'STEP 2',
     title: 'MIX THE MAGIC',
     description:
-      'Let our Christmas generator randomly assign a special friend to everyone.',
+      'Once everyone joins, the organizer shuffles securely on the server—pairing students within their own class.',
     icon: Shuffle,
     accent: 'from-[#C62828] to-[#991B1B]',
     badge: 'bg-[#C62828]/10 text-[#C62828]',
@@ -25,7 +25,8 @@ const STEPS = [
   {
     number: 'STEP 3',
     title: 'REVEAL THE MAGIC',
-    description: 'Discover your Christmas Friend and spread happiness!',
+    description:
+      'Log in from any device with your Name, Class, and PIN to privately unwrap only your Christmas Friend!',
     icon: Gift,
     accent: 'from-[#D4AF37] to-[#A6831E]',
     badge: 'bg-[#D4AF37]/20 text-[#7A5E08]',

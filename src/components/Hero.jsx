@@ -78,15 +78,15 @@ export default function Hero({ onCreateClick, onHowItWorksClick, hasCircle, onVi
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-sm text-[#FFFDF7]/75 lg:justify-start">
             <span className="inline-flex items-center gap-2">
               <Users className="h-4 w-4 text-[#D4AF37]" />
-              Works for 2 to 100+ friends
+              Matched within each class
             </span>
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#D4AF37]" />
-              Private secret-code reveal
+              Name + Class + PIN login
             </span>
             <span className="inline-flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[#D4AF37]" />
-              Fair zero-self-match pairing
+              Works across separate phones
             </span>
           </div>
         </motion.div>
