@@ -6,7 +6,7 @@ const STEPS = [
     number: 'STEP 1',
     title: 'ADD YOUR FRIENDS',
     description:
-      'Your organizer creates the class. Students join from their own phones using Name + Class + a personal PIN.',
+      'Enter your Name and Email from any phone to join our shared Christmas Friend Circle tally.',
     icon: UserPlus,
     accent: 'from-[#14532D] to-[#0B3D2E]',
     badge: 'bg-[#14532D]/10 text-[#0B3D2E]',
@@ -16,7 +16,7 @@ const STEPS = [
     number: 'STEP 2',
     title: 'MIX THE MAGIC',
     description:
-      'Once everyone joins, the organizer shuffles securely on the server—pairing students within their own class.',
+      'Once everyone is in the tally, the organizer unlocks with their PIN and shuffles everyone securely on the server.',
     icon: Shuffle,
     accent: 'from-[#C62828] to-[#991B1B]',
     badge: 'bg-[#C62828]/10 text-[#C62828]',
@@ -26,7 +26,7 @@ const STEPS = [
     number: 'STEP 3',
     title: 'REVEAL THE MAGIC',
     description:
-      'Log in from any device with your Name, Class, and PIN to privately unwrap only your Christmas Friend!',
+      'Sign back in with your Name and Email to privately unwrap your assigned Christmas Friend!',
     icon: Gift,
     accent: 'from-[#D4AF37] to-[#A6831E]',
     badge: 'bg-[#D4AF37]/20 text-[#7A5E08]',

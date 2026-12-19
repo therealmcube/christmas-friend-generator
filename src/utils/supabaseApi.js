@@ -14,7 +14,7 @@ export const supabase = isSupabaseConfigured
     })
   : null;
 
-const SESSION_STORAGE_KEY = 'cfg_cloud_session_v1';
+const SESSION_STORAGE_KEY = 'cfg_cloud_session_v2';
 
 export function getSavedSessionToken() {
   try {
@@ -61,44 +61,22 @@ async function callRpc(fnName, params = {}) {
   return data;
 }
 
-export async function listClasses() {
-  const data = await callRpc('cfg_list_classes');
-  return data.classes || [];
+export async function getCircle() {
+  return callRpc('cfg_get_circle');
 }
 
-export async function createClass(className, organizerPin) {
-  const data = await callRpc('cfg_create_class', {
-    p_class_name: className,
-    p_organizer_pin: organizerPin,
-  });
-  saveSessionToken(data.sessionToken);
-  return data;
-}
-
-export async function organizerLogin(className, organizerPin) {
-  const data = await callRpc('cfg_organizer_login', {
-    p_class_name: className,
-    p_organizer_pin: organizerPin,
-  });
-  saveSessionToken(data.sessionToken);
-  return data;
-}
-
-export async function registerParticipant(className, name, pin) {
-  const data = await callRpc('cfg_register_participant', {
-    p_class_name: className,
+export async function enterStudent(name, email) {
+  const data = await callRpc('cfg_enter_student', {
     p_name: name,
-    p_pin: pin,
+    p_email: email,
   });
   saveSessionToken(data.sessionToken);
   return data;
 }
 
-export async function loginParticipant(className, name, pin) {
-  const data = await callRpc('cfg_login_participant', {
-    p_class_name: className,
-    p_name: name,
-    p_pin: pin,
+export async function organizerLoginWithPin(organizerPin) {
+  const data = await callRpc('cfg_organizer_login_pin', {
+    p_organizer_pin: organizerPin,
   });
   saveSessionToken(data.sessionToken);
   return data;
@@ -115,7 +93,7 @@ export async function logoutSession(token = getSavedSessionToken()) {
       await callRpc('cfg_logout', { p_session_token: token });
     }
   } catch {
-    // always clear local token even if server session already expired
+    // always clear local token
   } finally {
     clearSessionToken();
   }
@@ -125,11 +103,11 @@ export async function revealMyFriend(token = getSavedSessionToken()) {
   return callRpc('cfg_reveal_my_friend', { p_session_token: token });
 }
 
-export async function organizerAddParticipant(name, pin, token = getSavedSessionToken()) {
-  return callRpc('cfg_organizer_add_participant', {
+export async function organizerAddStudent(name, email, token = getSavedSessionToken()) {
+  return callRpc('cfg_organizer_add_student', {
     p_session_token: token,
     p_name: name,
-    p_pin: pin,
+    p_email: email,
   });
 }
 
@@ -138,16 +116,6 @@ export async function organizerRemoveParticipant(
   token = getSavedSessionToken()
 ) {
   return callRpc('cfg_organizer_remove_participant', {
-    p_session_token: token,
-    p_participant_id: participantId,
-  });
-}
-
-export async function organizerUnlockParticipant(
-  participantId,
-  token = getSavedSessionToken()
-) {
-  return callRpc('cfg_organizer_unlock_participant', {
     p_session_token: token,
     p_participant_id: participantId,
   });
@@ -166,15 +134,12 @@ export async function organizerResetAssignments(token = getSavedSessionToken()) 
   return callRpc('cfg_organizer_reset_assignments', { p_session_token: token });
 }
 
-export async function organizerDeleteClass(token = getSavedSessionToken()) {
-  const data = await callRpc('cfg_organizer_delete_class', { p_session_token: token });
-  clearSessionToken();
-  return data;
+export async function organizerClearCircle(token = getSavedSessionToken()) {
+  return callRpc('cfg_organizer_clear_circle', { p_session_token: token });
 }
 
-export function formatClassAssignmentsText(
+export function formatCircleAssignmentsText(
   assignments,
-  className,
   generatedAt = new Date().toISOString()
 ) {
   const formattedDate = new Date(generatedAt).toLocaleString(undefined, {
@@ -185,14 +150,14 @@ export function formatClassAssignmentsText(
   return [
     '========================================',
     '  CHRISTMAS FRIEND GENERATOR 🎄',
-    `  CLASS: ${className}`,
     '========================================',
     `Generated: ${formattedDate}`,
     `Total Participants: ${assignments.length}`,
     '----------------------------------------',
     '',
     ...assignments.map(
-      (pair, idx) => `${idx + 1}. ${pair.giver.name}  →  ${pair.receiver.name}`
+      (pair, idx) =>
+        `${idx + 1}. ${pair.giver.name} (${pair.giver.email})  →  ${pair.receiver.name} (${pair.receiver.email})`
     ),
     '',
     '----------------------------------------',

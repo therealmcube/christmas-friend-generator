@@ -8,11 +8,11 @@ import {
   Eye,
   EyeOff,
   Gift,
-  GraduationCap,
   KeyRound,
   Lock,
   LogIn,
   LogOut,
+  Mail,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -20,8 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  Unlock,
-  UserPlus,
+  User,
   Users,
   X,
 } from 'lucide-react';
@@ -29,9 +28,9 @@ import {
   downloadTextFile,
   formatAssignmentText,
 } from '../utils/generateAssignments.js';
-import { formatClassAssignmentsText } from '../utils/supabaseApi.js';
+import { formatCircleAssignmentsText } from '../utils/supabaseApi.js';
 
-function MiniGiftReveal({ giver, receiver, className, onCopy, onHide }) {
+function MiniGiftReveal({ giver, receiver, onCopy, onHide }) {
   const [opened, setOpened] = useState(false);
 
   useEffect(() => {
@@ -84,8 +83,6 @@ function MiniGiftReveal({ giver, receiver, className, onCopy, onHide }) {
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#F3DC8A] sm:text-sm">
               <span aria-hidden="true">{giver.avatar}</span>
               <span>{giver.name}</span>
-              <span aria-hidden="true" className="opacity-50">•</span>
-              <span>Class {className}</span>
             </div>
 
             <p className="mt-5 text-sm font-medium text-[#FFFDF7]/78 sm:text-base">
@@ -104,6 +101,11 @@ function MiniGiftReveal({ giver, receiver, className, onCopy, onHide }) {
               <span className="gold-text-shimmer break-words font-display text-3xl font-extrabold tracking-wide sm:text-5xl">
                 &lt; {receiver.name.toUpperCase()} &gt;
               </span>
+              {receiver.hint && (
+                <span className="mt-2 rounded-full bg-white/10 px-3 py-0.5 font-mono text-xs text-[#F3DC8A]">
+                  {receiver.hint}
+                </span>
+              )}
             </motion.div>
 
             <p className="text-sm font-medium text-[#FFFDF7]/85">
@@ -154,14 +156,16 @@ function AssignmentCard({ giver, receiver, onCopy }) {
           <span aria-hidden="true">{giver.avatar}</span>
           <span className="max-w-[160px] truncate">{giver.name}</span>
         </div>
+        <p className="mt-1 truncate text-[11px] text-[#FFFDF7]/50">{giver.email}</p>
 
         <p className="mt-4 text-xs font-medium text-[#FFFDF7]/68">
           Your Christmas Friend is...
         </p>
 
-        <p className="mt-2 break-words font-display text-2xl font-bold text-[#F3DC8A] sm:text-3xl">
+        <p className="mt-1.5 break-words font-display text-2xl font-bold text-[#F3DC8A] sm:text-3xl">
           &lt; {receiver.name.toUpperCase()} &gt;
         </p>
+        <p className="mt-1 truncate text-[11px] text-[#FFFDF7]/55">{receiver.email}</p>
 
         <p className="mt-3 text-xs text-[#FFFDF7]/75">
           🎁 Spread some Christmas happiness!
@@ -189,38 +193,153 @@ function AssignmentCard({ giver, receiver, onCopy }) {
   );
 }
 
+function TallyCircleCard({ circle, loading, onRefresh, highlightId }) {
+  const members = circle?.members || [];
+  const count = circle?.classInfo?.participantCount ?? members.length;
+  const isGenerated = Boolean(circle?.classInfo?.isGenerated);
+  const revealedCount = members.filter((m) => m.hasRevealed).length;
+
+  return (
+    <div className="mt-8 rounded-3xl border border-[#D4AF37]/38 bg-[#FFFDF7] p-6 shadow-[0_18px_50px_rgba(11,61,46,0.1)] sm:p-8">
+      <div className="flex flex-col items-start justify-between gap-4 border-b border-[#0B3D2E]/10 pb-5 sm:flex-row sm:items-center">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#14532D]/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-[#14532D]">
+            <Users className="h-3.5 w-3.5" />
+            Live Tally
+          </span>
+          <h3 className="mt-2.5 font-display text-2xl font-bold text-[#081C15] sm:text-3xl">
+            Christmas Friend Circle 🎄
+          </h3>
+          <p className="mt-1 text-xs text-[#0B3D2E]/70 sm:text-sm">
+            Everyone who has joined so far — check your name to confirm the count!
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B3D2E] px-3.5 py-1.5 text-xs font-bold text-[#F3DC8A]">
+            {count} {count === 1 ? 'Friend' : 'Friends'} Joined
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${
+              isGenerated
+                ? 'bg-[#C62828]/12 text-[#C62828]'
+                : 'bg-[#14532D]/10 text-[#14532D]'
+            }`}
+          >
+            {isGenerated ? 'Shuffled & Locked 🔒' : 'Open for Joining'}
+          </span>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            aria-label="Refresh Christmas Friend Circle tally"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B3D2E]/18 bg-[#F8F5EB] px-3.5 py-1.5 text-xs font-semibold text-[#0B3D2E] transition hover:border-[#D4AF37]"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {isGenerated && count > 0 && (
+        <p className="mt-4 text-xs font-medium text-[#0B3D2E]/72">
+          {revealedCount} of {count} friends have unwrapped their Christmas Friend so far.
+        </p>
+      )}
+
+      {members.length === 0 ? (
+        <div className="mt-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#0B3D2E]/15 bg-[#F8F5EB]/70 px-6 py-10 text-center">
+          <span aria-hidden="true" className="text-4xl">
+            🎅
+          </span>
+          <p className="mt-2.5 text-sm font-semibold text-[#0B3D2E]">
+            Nobody has joined yet — be the first!
+          </p>
+          <p className="mt-1 text-xs text-[#0B3D2E]/60">
+            Enter your Name and Email above to appear in the circle.
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-5 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {members.map((member) => {
+            const isYou = highlightId && member.id === highlightId;
+            return (
+              <li
+                key={member.id}
+                className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 transition ${
+                  isYou
+                    ? 'border-[#C62828] bg-[#C62828]/8 shadow-sm'
+                    : 'border-[#D4AF37]/28 bg-[#F8F5EB]/75'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFFDF7] text-base shadow-inner ring-1 ring-[#D4AF37]/25"
+                  >
+                    {member.avatar}
+                  </span>
+                  <span className="truncate text-sm font-semibold text-[#081C15]">
+                    {member.name}
+                    {isYou && (
+                      <span className="ml-1.5 text-[11px] font-bold text-[#C62828]">
+                        (You)
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                {isGenerated && member.hasRevealed && (
+                  <span
+                    title="Already revealed their match"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#14532D]/15 text-[#14532D]"
+                  >
+                    <Check className="h-3 w-3" />
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#0B3D2E]/58">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#14532D]" />
+        For privacy, email addresses are hidden from the public circle tally.
+      </p>
+    </div>
+  );
+}
+
 export default function ClassPortal({
-  classes,
-  loadingClasses,
-  onRefreshClasses,
+  circle,
+  loadingCircle,
+  onRefreshCircle,
   session,
   sessionLoading,
-  onStudentRegister,
-  onStudentLogin,
-  onOrganizerCreate,
+  onEnterStudent,
   onOrganizerLogin,
   onLogout,
   onRefreshMe,
   onRevealMyFriend,
   onOrganizerAddStudent,
   onOrganizerRemoveStudent,
-  onOrganizerUnlockStudent,
   onOrganizerGenerate,
   onOrganizerLoadAssignments,
   onRequestResetAssignments,
-  onRequestDeleteClass,
+  onRequestClearCircle,
   onNotify,
-  initialClassName = '',
 }) {
   const [roleTab, setRoleTab] = useState('student');
-  const [studentMode, setStudentMode] = useState('login');
-  const [orgMode, setOrgMode] = useState('create');
 
-  // Auth form fields
-  const [classNameInput, setClassNameInput] = useState(initialClassName);
+  // Student form fields
   const [studentName, setStudentName] = useState('');
-  const [pinInput, setPinInput] = useState('');
-  const [showPin, setShowPin] = useState(false);
+  const [studentEmail, setStudentEmail] = useState('');
+
+  // Organizer PIN field
+  const [orgPinInput, setOrgPinInput] = useState('');
+  const [showOrgPin, setShowOrgPin] = useState(false);
+
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -231,7 +350,7 @@ export default function ClassPortal({
   // Organizer dashboard state
   const [showAddForm, setShowAddForm] = useState(false);
   const [addStudentName, setAddStudentName] = useState('');
-  const [addStudentPin, setAddStudentPin] = useState('');
+  const [addStudentEmail, setAddStudentEmail] = useState('');
   const [orgAssignments, setOrgAssignments] = useState(null);
   const [loadingAssignments, setLoadingAssignments] = useState(false);
 
@@ -252,17 +371,13 @@ export default function ClassPortal({
     );
   };
 
-  const handleShareClassLink = async (clsName) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set('class', clsName);
-    url.hash = 'generate';
-    const shareUrl = url.toString();
-
+  const handleShareWebsite = async () => {
+    const shareUrl = window.location.href.split('#')[0];
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: `Christmas Friend — Class ${clsName} 🎄`,
-          text: `Join our Class ${clsName} Christmas Friend circle using your Name, Class, and personal PIN!`,
+          title: 'Christmas Friend Generator 🎄',
+          text: 'Join our Christmas Friend Circle by entering your Name and Email!',
           url: shareUrl,
         });
         return;
@@ -273,37 +388,32 @@ export default function ClassPortal({
 
     copyText(
       shareUrl,
-      'Class Invite Link Copied! 🔗',
-      `Share this link with Class ${clsName} so their class is pre-filled.`
+      'Website Link Copied! 🔗',
+      'Share this link with your classmates so they can join!'
     );
   };
 
   const handleStudentSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    if (!classNameInput.trim()) {
-      setFormError('Please select or enter your class.');
+
+    const trimmedName = studentName.trim();
+    const trimmedEmail = studentEmail.trim();
+
+    if (trimmedName.length < 2) {
+      setFormError('Please enter your name (at least 2 characters).');
       return;
     }
-    if (!studentName.trim()) {
-      setFormError('Please enter your name.');
-      return;
-    }
-    if (pinInput.trim().length < 4) {
-      setFormError('Your personal PIN/password must be at least 4 characters.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setFormError('Please enter a valid email address.');
       return;
     }
 
     setSubmitting(true);
     try {
-      if (studentMode === 'register') {
-        await onStudentRegister(classNameInput, studentName, pinInput);
-      } else {
-        await onStudentLogin(classNameInput, studentName, pinInput);
-      }
-      setPinInput('');
+      await onEnterStudent(trimmedName, trimmedEmail);
     } catch (err) {
-      setFormError(err.message || 'Authentication failed.');
+      setFormError(err.message || 'Could not join the circle.');
     } finally {
       setSubmitting(false);
     }
@@ -312,25 +422,18 @@ export default function ClassPortal({
   const handleOrganizerSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    if (!classNameInput.trim()) {
-      setFormError('Please enter a class name (e.g., 10A, CS-2026).');
-      return;
-    }
-    if (pinInput.trim().length < 4) {
-      setFormError('Organizer PIN/password must be at least 4 characters.');
+
+    if (!orgPinInput.trim()) {
+      setFormError('Please enter the Organizer PIN.');
       return;
     }
 
     setSubmitting(true);
     try {
-      if (orgMode === 'create') {
-        await onOrganizerCreate(classNameInput, pinInput);
-      } else {
-        await onOrganizerLogin(classNameInput, pinInput);
-      }
-      setPinInput('');
+      await onOrganizerLogin(orgPinInput.trim());
+      setOrgPinInput('');
     } catch (err) {
-      setFormError(err.message || 'Could not open organizer console.');
+      setFormError(err.message || 'Incorrect Organizer PIN.');
     } finally {
       setSubmitting(false);
     }
@@ -350,18 +453,22 @@ export default function ClassPortal({
 
   const handleAddStudentSubmit = async (e) => {
     e.preventDefault();
-    if (!addStudentName.trim() || addStudentPin.trim().length < 4) {
+    const name = addStudentName.trim();
+    const email = addStudentEmail.trim();
+
+    if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       onNotify({
         type: 'error',
         title: 'Check details',
-        message: 'Enter a student name and a temporary PIN (4+ characters).',
+        message: 'Enter a valid student name and email address.',
       });
       return;
     }
+
     try {
-      await onOrganizerAddStudent(addStudentName, addStudentPin);
+      await onOrganizerAddStudent(name, email);
       setAddStudentName('');
-      setAddStudentPin('');
+      setAddStudentEmail('');
     } catch (err) {
       onNotify({ type: 'error', title: 'Could not add student', message: err.message });
     }
@@ -384,32 +491,27 @@ export default function ClassPortal({
   };
 
   const handleDownloadAssignments = () => {
-    if (!orgAssignments || !session?.classInfo) return;
-    const text = formatClassAssignmentsText(
+    if (!orgAssignments) return;
+    const text = formatCircleAssignmentsText(
       orgAssignments,
-      session.classInfo.name,
-      session.classInfo.generatedAt
+      session?.classInfo?.generatedAt
     );
-    const safeName = session.classInfo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    downloadTextFile(`christmas-friend-${safeName}.txt`, text);
+    downloadTextFile('christmas-friend-assignments.txt', text);
     onNotify({
       type: 'success',
       title: 'Downloaded Results 📄',
-      message: `Saved christmas-friend-${safeName}.txt`,
+      message: 'Saved christmas-friend-assignments.txt',
     });
   };
 
-  // =========================================================
-  // RENDER: LOADING EXISTING SESSION
-  // =========================================================
   if (sessionLoading) {
     return (
-      <section id="generate" className="relative scroll-mt-24 bg-[#F8F5EB] py-16">
+      <section id="generate" className="relative scroll-mt-28 bg-[#F8F5EB] py-16">
         <div className="mx-auto max-w-3xl px-4 text-center">
           <div className="rounded-3xl border border-[#D4AF37]/35 bg-[#FFFDF7] p-12 shadow-lg">
             <Sparkles className="mx-auto h-8 w-8 animate-pulse text-[#D4AF37]" />
             <p className="mt-3 text-sm font-semibold text-[#0B3D2E]">
-              Connecting to your Christmas circle...
+              Loading your Christmas Friend Circle...
             </p>
           </div>
         </div>
@@ -418,7 +520,7 @@ export default function ClassPortal({
   }
 
   // =========================================================
-  // RENDER: AUTHENTICATED STUDENT VIEW
+  // AUTHENTICATED STUDENT VIEW
   // =========================================================
   if (session?.role === 'participant') {
     const { classInfo, participant } = session;
@@ -427,182 +529,28 @@ export default function ClassPortal({
         id="generate"
         className="relative scroll-mt-28 overflow-hidden bg-[#F8F5EB] pb-24 pt-6 sm:pb-28 sm:pt-10"
       >
-        <div className="relative z-20 mx-auto max-w-3xl px-4 sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/55 via-[#C62828]/20 to-[#D4AF37]/55 p-[1.5px] shadow-[0_24px_70px_rgba(11,61,46,0.12)]"
-          >
+        <div className="relative z-20 mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/55 via-[#C62828]/20 to-[#D4AF37]/55 p-[1.5px] shadow-[0_24px_70px_rgba(11,61,46,0.12)]">
             <div className="rounded-[calc(2rem-1.5px)] bg-[#FFFDF7] p-6 sm:p-10">
-              {/* Student Header */}
               <div className="flex flex-col items-start justify-between gap-4 border-b border-[#0B3D2E]/10 pb-6 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3.5">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F8F5EB] text-3xl shadow-inner ring-1 ring-[#D4AF37]/35">
                     {participant.avatar}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#C62828]">
-                      Class {classInfo.name}
+                      Christmas Circle Member
                     </p>
                     <h2 className="font-display text-2xl font-bold text-[#081C15] sm:text-3xl">
                       Welcome, {participant.name}!
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#0B3D2E]/70">
-                      {classInfo.participantCount}{' '}
-                      {classInfo.participantCount === 1 ? 'student' : 'students'} in your
-                      class circle
+                    <p className="mt-0.5 truncate text-xs text-[#0B3D2E]/65">
+                      {participant.email}
                     </p>
                   </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onRefreshMe}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B3D2E]/18 bg-[#F8F5EB] px-3.5 py-2 text-xs font-semibold text-[#0B3D2E] transition hover:border-[#D4AF37]"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Refresh
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#C62828]/25 bg-[#C62828]/8 px-3.5 py-2 text-xs font-semibold text-[#C62828] transition hover:bg-[#C62828]/15"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    Log Out
-                  </button>
-                </div>
-              </div>
-
-              {/* Match Reveal Area */}
-              <div className="mt-8">
-                {!classInfo.isGenerated ? (
-                  <div className="rounded-3xl border border-dashed border-[#D4AF37]/50 bg-[#F8F5EB]/85 p-8 text-center">
-                    <span aria-hidden="true" className="text-5xl">
-                      🎄
-                    </span>
-                    <h3 className="mt-4 font-display text-2xl font-bold text-[#081C15]">
-                      You&apos;re in the Christmas Circle!
-                    </h3>
-                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#0B3D2E]/75">
-                      Waiting for your Class <strong>{classInfo.name}</strong> organizer
-                      to shuffle the magic. Check back anytime from any device using your
-                      Name, Class, and personal PIN!
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onRefreshMe}
-                      className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B3D2E] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#14532D]"
-                    >
-                      <RefreshCw className="h-4 w-4 text-[#F3DC8A]" />
-                      Check If Shuffled
-                    </button>
-                  </div>
-                ) : revealedMatch ? (
-                  <MiniGiftReveal
-                    key={`${revealedMatch.giver.id}-${revealedMatch.receiver.id}`}
-                    giver={revealedMatch.giver}
-                    receiver={revealedMatch.receiver}
-                    className={classInfo.name}
-                    onCopy={() =>
-                      handleCopySingle(
-                        revealedMatch.giver.name,
-                        revealedMatch.receiver.name
-                      )
-                    }
-                    onHide={() => setRevealedMatch(null)}
-                  />
-                ) : (
-                  <div className="evergreen-card rounded-3xl border border-[#D4AF37]/45 p-8 text-center text-[#FFFDF7] shadow-xl">
-                    <span aria-hidden="true" className="text-5xl">
-                      🎁
-                    </span>
-                    <h3 className="mt-4 font-display text-2xl font-bold text-[#FFFDF7] sm:text-3xl">
-                      Your Christmas Friend Is Ready!
-                    </h3>
-                    <p className="mx-auto mt-2 max-w-md text-sm text-[#FFFDF7]/80">
-                      Only your account can decrypt and view your match. Nobody else in
-                      Class {classInfo.name} can see it.
-                    </p>
-                    <motion.button
-                      type="button"
-                      disabled={revealing}
-                      whileHover={{ scale: 1.03, y: -2 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={handleRevealClick}
-                      className="mt-6 inline-flex items-center gap-2.5 rounded-2xl bg-[#D4AF37] px-7 py-3.5 text-sm font-bold text-[#081C15] shadow-[0_12px_28px_rgba(212,175,55,0.38)] transition hover:bg-[#F3DC8A] disabled:opacity-60"
-                    >
-                      <Gift className="h-5 w-5" />
-                      {revealing
-                        ? 'Opening...'
-                        : participant.hasRevealed
-                        ? 'View My Christmas Friend Again'
-                        : 'Reveal My Christmas Friend'}
-                    </motion.button>
-                  </div>
-                )}
-              </div>
-
-              <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-[#0B3D2E]/60">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#14532D]" />
-                Secured with server-side bcrypt PIN verification &amp; private session
-                access.
-              </p>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-    );
-  }
-
-  // =========================================================
-  // RENDER: AUTHENTICATED ORGANIZER CONSOLE
-  // =========================================================
-  if (session?.role === 'organizer') {
-    const { classInfo, participants = [] } = session;
-    const revealedCount = participants.filter((p) => p.hasRevealed).length;
-    const canShuffle = participants.length >= 2;
-    const progressPct =
-      participants.length > 0 ? Math.round((revealedCount / participants.length) * 100) : 0;
-
-    return (
-      <section
-        id="generate"
-        className="relative scroll-mt-28 overflow-hidden bg-[#F8F5EB] pb-24 pt-6 sm:pb-28 sm:pt-10"
-      >
-        <div className="relative z-20 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/55 via-[#C62828]/20 to-[#D4AF37]/55 p-[1.5px] shadow-[0_24px_70px_rgba(11,61,46,0.12)]"
-          >
-            <div className="rounded-[calc(2rem-1.5px)] bg-[#FFFDF7] p-6 sm:p-10">
-              {/* Top Organizer Header */}
-              <div className="flex flex-col items-start justify-between gap-4 border-b border-[#0B3D2E]/10 pb-6 lg:flex-row lg:items-center">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B3D2E] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#F3DC8A]">
-                    <GraduationCap className="h-3.5 w-3.5" />
-                    Organizer Console • Class {classInfo.name}
-                  </span>
-                  <h2 className="mt-3 font-display text-3xl font-bold text-[#081C15]">
-                    Manage Your Class Circle 🎄
-                  </h2>
-                  <p className="mt-1 text-xs text-[#0B3D2E]/72 sm:text-sm">
-                    Share the invite link so students register with their own Name +
-                    Class + personal PIN.
-                  </p>
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleShareClassLink(classInfo.name)}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#D4AF37] px-3.5 py-2 text-xs font-bold text-[#081C15] transition hover:bg-[#F3DC8A]"
-                  >
-                    <Share2 className="h-3.5 w-3.5" />
-                    Share Class Link
-                  </button>
                   <button
                     type="button"
                     onClick={onRefreshMe}
@@ -622,11 +570,149 @@ export default function ClassPortal({
                 </div>
               </div>
 
-              {/* Status Bar */}
+              <div className="mt-8">
+                {!classInfo.isGenerated ? (
+                  <div className="rounded-3xl border border-dashed border-[#D4AF37]/50 bg-[#F8F5EB]/85 p-8 text-center">
+                    <span aria-hidden="true" className="text-5xl">
+                      🎄
+                    </span>
+                    <h3 className="mt-4 font-display text-2xl font-bold text-[#081C15]">
+                      You&apos;re in the Christmas Friend Circle!
+                    </h3>
+                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#0B3D2E]/75">
+                      Waiting for the organizer to shuffle the magic. Check the tally
+                      below to make sure everyone has joined!
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onRefreshMe}
+                      className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B3D2E] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#14532D]"
+                    >
+                      <RefreshCw className="h-4 w-4 text-[#F3DC8A]" />
+                      Check If Shuffled
+                    </button>
+                  </div>
+                ) : revealedMatch ? (
+                  <MiniGiftReveal
+                    key={`${revealedMatch.giver.id}-${revealedMatch.receiver.id}`}
+                    giver={revealedMatch.giver}
+                    receiver={revealedMatch.receiver}
+                    onCopy={() =>
+                      handleCopySingle(
+                        revealedMatch.giver.name,
+                        revealedMatch.receiver.name
+                      )
+                    }
+                    onHide={() => setRevealedMatch(null)}
+                  />
+                ) : (
+                  <div className="evergreen-card rounded-3xl border border-[#D4AF37]/45 p-8 text-center text-[#FFFDF7] shadow-xl">
+                    <span aria-hidden="true" className="text-5xl">
+                      🎁
+                    </span>
+                    <h3 className="mt-4 font-display text-2xl font-bold text-[#FFFDF7] sm:text-3xl">
+                      Your Christmas Friend Is Ready!
+                    </h3>
+                    <p className="mx-auto mt-2 max-w-md text-sm text-[#FFFDF7]/80">
+                      Click below to unwrap your assigned Christmas Friend!
+                    </p>
+                    <motion.button
+                      type="button"
+                      disabled={revealing}
+                      whileHover={{ scale: 1.03, y: -2 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleRevealClick}
+                      className="mt-6 inline-flex items-center gap-2.5 rounded-2xl bg-[#D4AF37] px-7 py-3.5 text-sm font-bold text-[#081C15] shadow-[0_12px_28px_rgba(212,175,55,0.38)] transition hover:bg-[#F3DC8A] disabled:opacity-60"
+                    >
+                      <Gift className="h-5 w-5" />
+                      {revealing
+                        ? 'Opening...'
+                        : participant.hasRevealed
+                        ? 'View My Christmas Friend Again'
+                        : 'Reveal My Christmas Friend'}
+                    </motion.button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <TallyCircleCard
+            circle={circle}
+            loading={loadingCircle}
+            onRefresh={onRefreshCircle}
+            highlightId={participant.id}
+          />
+        </div>
+      </section>
+    );
+  }
+
+  // =========================================================
+  // AUTHENTICATED ORGANIZER CONSOLE
+  // =========================================================
+  if (session?.role === 'organizer') {
+    const { classInfo, participants = [] } = session;
+    const revealedCount = participants.filter((p) => p.hasRevealed).length;
+    const canShuffle = participants.length >= 2;
+    const progressPct =
+      participants.length > 0 ? Math.round((revealedCount / participants.length) * 100) : 0;
+
+    return (
+      <section
+        id="generate"
+        className="relative scroll-mt-28 overflow-hidden bg-[#F8F5EB] pb-24 pt-6 sm:pb-28 sm:pt-10"
+      >
+        <div className="relative z-20 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/55 via-[#C62828]/20 to-[#D4AF37]/55 p-[1.5px] shadow-[0_24px_70px_rgba(11,61,46,0.12)]">
+            <div className="rounded-[calc(2rem-1.5px)] bg-[#FFFDF7] p-6 sm:p-10">
+              <div className="flex flex-col items-start justify-between gap-4 border-b border-[#0B3D2E]/10 pb-6 lg:flex-row lg:items-center">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B3D2E] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#F3DC8A]">
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Organizer Console • PIN Verified
+                  </span>
+                  <h2 className="mt-3 font-display text-3xl font-bold text-[#081C15]">
+                    Manage the Christmas Circle 🎄
+                  </h2>
+                  <p className="mt-1 text-xs text-[#0B3D2E]/72 sm:text-sm">
+                    Verify the tally below, then shuffle once everyone has joined!
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+                  <button
+                    type="button"
+                    onClick={handleShareWebsite}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#D4AF37] px-3.5 py-2 text-xs font-bold text-[#081C15] transition hover:bg-[#F3DC8A]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onRefreshMe}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0B3D2E]/18 bg-[#F8F5EB] px-3.5 py-2 text-xs font-semibold text-[#0B3D2E] transition hover:border-[#D4AF37]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Refresh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C62828]/25 bg-[#C62828]/8 px-3.5 py-2 text-xs font-semibold text-[#C62828] transition hover:bg-[#C62828]/15"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Lock &amp; Log Out
+                  </button>
+                </div>
+              </div>
+
+              {/* Status Cards */}
               <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl border border-[#0B3D2E]/12 bg-[#F8F5EB]/80 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/60">
-                    Students Joined
+                    Friends Joined
                   </p>
                   <p className="mt-1 font-display text-3xl font-bold text-[#081C15]">
                     {participants.length}
@@ -658,11 +744,11 @@ export default function ClassPortal({
                 </div>
               </div>
 
-              {/* Roster Header & Manual Add */}
+              {/* Roster */}
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="flex items-center gap-2 font-display text-xl font-bold text-[#081C15]">
                   <Users className="h-5 w-5 text-[#C62828]" />
-                  Class {classInfo.name} Roster
+                  Joined Members ({participants.length})
                 </h3>
 
                 {!classInfo.isGenerated && (
@@ -672,7 +758,7 @@ export default function ClassPortal({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B3D2E]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#0B3D2E] transition hover:bg-[#F8F5EB]"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    {showAddForm ? 'Close' : 'Add Student Manually'}
+                    {showAddForm ? 'Close' : 'Add Member Manually'}
                   </button>
                 )}
               </div>
@@ -693,45 +779,43 @@ export default function ClassPortal({
                         type="text"
                         value={addStudentName}
                         onChange={(e) => setAddStudentName(e.target.value)}
-                        placeholder="Student Name"
+                        placeholder="Full Name"
                         autoComplete="off"
                         maxLength={40}
                         className="rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] px-3.5 py-2.5 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none"
                       />
                       <input
-                        id="manual-student-pin"
-                        name="manualStudentPin"
-                        type="text"
-                        value={addStudentPin}
-                        onChange={(e) => setAddStudentPin(e.target.value)}
-                        placeholder="Temp PIN (4+ chars)"
+                        id="manual-student-email"
+                        name="manualStudentEmail"
+                        type="email"
+                        value={addStudentEmail}
+                        onChange={(e) => setAddStudentEmail(e.target.value)}
+                        placeholder="Email Address"
                         autoComplete="off"
-                        maxLength={32}
+                        maxLength={120}
                         className="rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] px-3.5 py-2.5 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none"
                       />
                       <button
                         type="submit"
                         className="rounded-xl bg-[#0B3D2E] px-4 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#14532D]"
                       >
-                        Add to Class
+                        Add to Circle
                       </button>
                     </div>
                   </motion.form>
                 )}
               </AnimatePresence>
 
-              {/* Roster List */}
               {participants.length === 0 ? (
                 <div className="mt-4 rounded-2xl border-2 border-dashed border-[#0B3D2E]/15 bg-[#F8F5EB]/70 px-6 py-10 text-center">
                   <span aria-hidden="true" className="text-3xl">
                     🎅
                   </span>
                   <p className="mt-2 text-sm font-semibold text-[#0B3D2E]">
-                    No students have joined Class {classInfo.name} yet!
+                    Nobody has joined yet!
                   </p>
                   <p className="mt-1 text-xs text-[#0B3D2E]/60">
-                    Click &ldquo;Share Class Link&rdquo; above so everyone can register
-                    from their phones.
+                    Share the website link so everyone can join with their Name and Email.
                   </p>
                 </div>
               ) : (
@@ -752,45 +836,33 @@ export default function ClassPortal({
                           <p className="truncate text-sm font-semibold text-[#081C15]">
                             {p.name}
                           </p>
-                          <p className="text-[11px] text-[#0B3D2E]/60">
-                            {p.hasRevealed
-                              ? 'Revealed ✓'
-                              : classInfo.isGenerated
-                              ? 'Waiting to reveal'
-                              : 'Joined'}
+                          <p className="truncate text-[11px] text-[#0B3D2E]/60">
+                            {p.email}
                           </p>
+                          {classInfo.isGenerated && (
+                            <p className="text-[10px] font-bold uppercase text-[#14532D]">
+                              {p.hasRevealed ? 'Revealed ✓' : 'Waiting'}
+                            </p>
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1">
-                        {p.isLocked && (
-                          <button
-                            type="button"
-                            onClick={() => onOrganizerUnlockStudent(p.id, p.name)}
-                            title={`Unlock ${p.name}'s account`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#C62828]/12 px-2 py-1 text-[10px] font-bold text-[#C62828] hover:bg-[#C62828]/20"
-                          >
-                            <Unlock className="h-3 w-3" />
-                            Unlock
-                          </button>
-                        )}
-                        {!classInfo.isGenerated && (
-                          <button
-                            type="button"
-                            onClick={() => onOrganizerRemoveStudent(p.id, p.name)}
-                            aria-label={`Remove ${p.name}`}
-                            className="rounded-lg p-1.5 text-[#0B3D2E]/45 transition hover:bg-[#C62828]/12 hover:text-[#C62828]"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
+                      {!classInfo.isGenerated && (
+                        <button
+                          type="button"
+                          onClick={() => onOrganizerRemoveStudent(p.id, p.name)}
+                          aria-label={`Remove ${p.name}`}
+                          className="shrink-0 rounded-lg p-1.5 text-[#0B3D2E]/45 transition hover:bg-[#C62828]/12 hover:text-[#C62828]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
 
-              {/* Primary Organizer Controls */}
+              {/* Organizer Controls */}
               <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-[#0B3D2E]/10 pt-6 sm:flex-row">
                 {!classInfo.isGenerated ? (
                   <motion.button
@@ -849,25 +921,24 @@ export default function ClassPortal({
 
                 <button
                   type="button"
-                  onClick={onRequestDeleteClass}
+                  onClick={onRequestClearCircle}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C62828]/80 transition hover:text-[#C62828]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Delete Class
+                  Clear All Members
                 </button>
               </div>
 
-              {/* Optional Spoiler-Protected Assignments Grid */}
+              {/* Spoiler-Protected Organizer Assignments */}
               {orgAssignments && (
                 <div className="mt-7 rounded-3xl border border-[#D4AF37]/35 bg-[#F8F5EB]/85 p-5 sm:p-7">
                   <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h4 className="font-display text-xl font-bold text-[#081C15]">
-                        Class {classInfo.name} Complete Assignments
+                        Complete Christmas Friend Assignments
                       </h4>
                       <p className="text-xs text-[#0B3D2E]/65">
-                        Every student is paired with one different classmate inside Class{' '}
-                        {classInfo.name}.
+                        Every member is matched with exactly one different person.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -875,13 +946,12 @@ export default function ClassPortal({
                         type="button"
                         onClick={() =>
                           copyText(
-                            formatClassAssignmentsText(
+                            formatCircleAssignmentsText(
                               orgAssignments,
-                              classInfo.name,
                               classInfo.generatedAt
                             ),
                             'Complete List Copied! 🎄',
-                            `Copied all ${orgAssignments.length} assignments for Class ${classInfo.name}.`
+                            `Copied all ${orgAssignments.length} assignments.`
                           )
                         }
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B3D2E]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#0B3D2E] hover:bg-[#FFFDF7]"
@@ -913,14 +983,14 @@ export default function ClassPortal({
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
     );
   }
 
   // =========================================================
-  // RENDER: SIGNED-OUT LOGIN / REGISTER / ORGANIZER PORTAL
+  // SIGNED-OUT PORTAL + PUBLIC CHRISTMAS FRIEND CIRCLE TALLY
   // =========================================================
   return (
     <section
@@ -928,26 +998,22 @@ export default function ClassPortal({
       className="relative scroll-mt-28 overflow-hidden bg-[#F8F5EB] pb-24 pt-6 sm:pb-28 sm:pt-10"
     >
       <div className="relative z-20 mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div
-          className="rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/55 via-[#C62828]/20 to-[#D4AF37]/55 p-[1.5px] shadow-[0_24px_70px_rgba(11,61,46,0.12)]"
-        >
+        <div className="rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/55 via-[#C62828]/20 to-[#D4AF37]/55 p-[1.5px] shadow-[0_24px_70px_rgba(11,61,46,0.12)]">
           <div className="rounded-[calc(2rem-1.5px)] bg-[#FFFDF7] p-6 sm:p-10">
             <div className="text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C62828]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#C62828]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Live Multi-Device Sync
+                🎅 Join the Celebration
               </span>
               <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-[#081C15] sm:text-4xl">
-                Join Your Class Christmas Circle
+                Who&apos;s Celebrating Christmas With You?
               </h2>
               <p className="mx-auto mt-2.5 max-w-xl text-sm leading-relaxed text-[#0B3D2E]/75 sm:text-base">
-                Every student joins from their own phone using{' '}
-                <strong>Name + Class + a personal PIN</strong> — matches stay private on
-                the server within each class.
+                Enter your <strong>Name</strong> and <strong>Email</strong> to join the
+                circle or sign back in to reveal your Christmas Friend.
               </p>
             </div>
 
-            {/* Role Toggle */}
+            {/* Student / Organizer Toggle */}
             <div className="mx-auto mt-7 flex max-w-md rounded-2xl border border-[#0B3D2E]/12 bg-[#F8F5EB] p-1.5">
               <button
                 type="button"
@@ -966,7 +1032,7 @@ export default function ClassPortal({
                     roleTab === 'student' ? 'text-[#F3DC8A]' : 'text-[#0B3D2E]/65'
                   }`}
                 />
-                Student Portal
+                Join / Sign In
               </button>
               <button
                 type="button"
@@ -989,117 +1055,17 @@ export default function ClassPortal({
               </button>
             </div>
 
-            {/* Live Available Classes Chips */}
-            <div className="mt-6">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#0B3D2E]/65">
-                  Active Classes ({classes.length})
-                </p>
-                <button
-                  type="button"
-                  onClick={onRefreshClasses}
-                  disabled={loadingClasses}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] hover:text-[#C62828]"
-                >
-                  <RefreshCw
-                    className={`h-3 w-3 ${loadingClasses ? 'animate-spin' : ''}`}
-                  />
-                  Refresh
-                </button>
-              </div>
-
-              {classes.length > 0 ? (
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {classes.map((cls) => {
-                    const selected =
-                      classNameInput.trim().toLocaleLowerCase() ===
-                      cls.name.trim().toLocaleLowerCase();
-                    return (
-                      <button
-                        key={cls.id}
-                        type="button"
-                        onClick={() => {
-                          setClassNameInput(cls.name);
-                          setFormError('');
-                        }}
-                        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                          selected
-                            ? 'border-[#C62828] bg-[#C62828] text-[#FFFDF7] shadow-sm'
-                            : 'border-[#0B3D2E]/15 bg-[#F8F5EB] text-[#081C15] hover:border-[#D4AF37]'
-                        }`}
-                      >
-                        <GraduationCap className="h-3.5 w-3.5" />
-                        <span>{cls.name}</span>
-                        <span className={selected ? 'text-[#FFFDF7]/80' : 'text-[#0B3D2E]/55'}>
-                          {cls.participantCount} joined
-                          {cls.isGenerated ? ' • Shuffled' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-[#0B3D2E]/18 bg-[#F8F5EB]/70 px-4 py-3 text-xs text-[#0B3D2E]/70">
-                  <span>No classes created yet.</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRoleTab('organizer');
-                      setOrgMode('create');
-                      setFormError('');
-                    }}
-                    className="font-bold text-[#C62828] underline underline-offset-4 hover:text-[#0B3D2E]"
-                  >
-                    Create the first class →
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Form Card */}
             {roleTab === 'student' ? (
-              <div className="mt-6 rounded-3xl border border-[#0B3D2E]/12 bg-[#F8F5EB]/70 p-5 sm:p-7">
-                <div className="mb-5 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStudentMode('login');
-                      setFormError('');
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                      studentMode === 'login'
-                        ? 'bg-[#C62828] text-[#FFFDF7] shadow-sm'
-                        : 'bg-white text-[#0B3D2E] hover:bg-[#FFFDF7]'
-                    }`}
-                  >
-                    <LogIn className="h-3.5 w-3.5" />
-                    Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStudentMode('register');
-                      setFormError('');
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                      studentMode === 'register'
-                        ? 'bg-[#C62828] text-[#FFFDF7] shadow-sm'
-                        : 'bg-white text-[#0B3D2E] hover:bg-[#FFFDF7]'
-                    }`}
-                  >
-                    <UserPlus className="h-3.5 w-3.5" />
-                    First Time? Register
-                  </button>
-                </div>
-
+              <div className="mt-6 rounded-3xl border border-[#0B3D2E]/12 bg-[#F8F5EB]/75 p-5 sm:p-7">
                 <form onSubmit={handleStudentSubmit} className="space-y-4" noValidate>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="student-name"
-                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
+                        className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
                       >
-                        Your Name
+                        <User className="h-3.5 w-3.5 text-[#C62828]" />
+                        Full Name
                       </label>
                       <input
                         id="student-name"
@@ -1110,88 +1076,43 @@ export default function ClassPortal({
                           setStudentName(e.target.value);
                           setFormError('');
                         }}
-                        placeholder="e.g., Alex"
+                        placeholder="e.g., Alex Thomas"
                         maxLength={40}
-                        autoComplete="username"
+                        autoComplete="name"
                         className="w-full rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] px-4 py-3 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/20"
                       />
                     </div>
 
                     <div>
                       <label
-                        htmlFor="student-class"
-                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
+                        htmlFor="student-email"
+                        className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
                       >
-                        Your Class
+                        <Mail className="h-3.5 w-3.5 text-[#C62828]" />
+                        Email Address
                       </label>
                       <input
-                        id="student-class"
-                        name="studentClass"
-                        type="text"
-                        list="class-suggestions"
-                        value={classNameInput}
+                        id="student-email"
+                        name="studentEmail"
+                        type="email"
+                        value={studentEmail}
                         onChange={(e) => {
-                          setClassNameInput(e.target.value);
+                          setStudentEmail(e.target.value);
                           setFormError('');
                         }}
-                        placeholder="e.g., 10A or S6 CS"
-                        autoComplete="organization"
-                        maxLength={40}
+                        placeholder="e.g., alex@example.com"
+                        maxLength={120}
+                        autoComplete="email"
                         className="w-full rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] px-4 py-3 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/20"
                       />
-                      <datalist id="class-suggestions">
-                        {classes.map((cls) => (
-                          <option key={cls.id} value={cls.name} />
-                        ))}
-                      </datalist>
                     </div>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="student-pin"
-                      className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
-                    >
-                      <Lock className="h-3.5 w-3.5 text-[#C62828]" />
-                      {studentMode === 'register'
-                        ? 'Create Personal PIN / Password (4+ chars)'
-                        : 'Your Personal PIN / Password'}
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="student-pin"
-                        type={showPin ? 'text' : 'password'}
-                        value={pinInput}
-                        onChange={(e) => {
-                          setPinInput(e.target.value);
-                          setFormError('');
-                        }}
-                        placeholder={
-                          studentMode === 'register'
-                            ? 'Keep this private so classmates cannot peek!'
-                            : 'Enter your personal PIN'
-                        }
-                        maxLength={32}
-                        autoComplete={
-                          studentMode === 'register' ? 'new-password' : 'current-password'
-                        }
-                        className="w-full rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] py-3 pl-4 pr-11 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/20"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPin((s) => !s)}
-                        aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#0B3D2E]/50 hover:text-[#0B3D2E]"
-                      >
-                        {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                    <p className="mt-1.5 text-xs text-[#0B3D2E]/65">
-                      Why a PIN? Name + Class alone isn&apos;t secret—your personal PIN is
-                      bcrypt-hashed on the server so only <strong>you</strong> can view
-                      your Christmas Friend.
-                    </p>
-                  </div>
+                  <p className="text-xs leading-relaxed text-[#0B3D2E]/68">
+                    First time here? You&apos;ll automatically be added to the Christmas
+                    Friend Circle. Already joined? Enter the same Name &amp; Email to log
+                    back in and check your match!
+                  </p>
 
                   {formError && (
                     <p
@@ -1208,120 +1129,66 @@ export default function ClassPortal({
                     disabled={submitting}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C62828] via-[#D83430] to-[#B71C1C] px-7 py-3.5 text-sm font-bold text-[#FFFDF7] shadow-[0_12px_30px_rgba(198,40,40,0.34)] transition hover:brightness-105 disabled:opacity-60"
                   >
-                    {studentMode === 'register' ? (
-                      <>
-                        <UserPlus className="h-4 w-4 text-[#F3DC8A]" />
-                        {submitting ? 'Joining...' : 'Join My Class Circle'}
-                      </>
-                    ) : (
-                      <>
-                        <LogIn className="h-4 w-4 text-[#F3DC8A]" />
-                        {submitting ? 'Signing In...' : 'Sign In & Check My Match'}
-                      </>
-                    )}
+                    <LogIn className="h-4 w-4 text-[#F3DC8A]" />
+                    {submitting ? 'Entering Circle...' : 'Join / Sign In'}
                   </button>
                 </form>
               </div>
             ) : (
-              <div className="mt-6 rounded-3xl border border-[#0B3D2E]/12 bg-[#F8F5EB]/70 p-5 sm:p-7">
-                <div className="mb-5 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOrgMode('create');
-                      setFormError('');
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                      orgMode === 'create'
-                        ? 'bg-[#0B3D2E] text-[#FFFDF7] shadow-sm'
-                        : 'bg-white text-[#0B3D2E] hover:bg-[#FFFDF7]'
-                    }`}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Create Class
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOrgMode('manage');
-                      setFormError('');
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                      orgMode === 'manage'
-                        ? 'bg-[#0B3D2E] text-[#FFFDF7] shadow-sm'
-                        : 'bg-white text-[#0B3D2E] hover:bg-[#FFFDF7]'
-                    }`}
-                  >
-                    <KeyRound className="h-3.5 w-3.5" />
-                    Manage Existing Class
-                  </button>
-                </div>
-
-                <form onSubmit={handleOrganizerSubmit} className="space-y-4" noValidate>
+              <div className="mt-6 rounded-3xl border border-[#0B3D2E]/12 bg-[#F8F5EB]/75 p-5 sm:p-7">
+                <form
+                  onSubmit={handleOrganizerSubmit}
+                  className="mx-auto max-w-md space-y-4 text-center"
+                  noValidate
+                >
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B3D2E] text-[#F3DC8A] shadow-md">
+                    <Lock className="h-5 w-5" />
+                  </div>
                   <div>
-                    <label
-                      htmlFor="org-class"
-                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
-                    >
-                      Class Name
-                    </label>
-                    <input
-                      id="org-class"
-                      name="organizerClass"
-                      type="text"
-                      value={classNameInput}
-                      onChange={(e) => {
-                        setClassNameInput(e.target.value);
-                        setFormError('');
-                      }}
-                      placeholder="e.g., 10A, S6 CS, Design Batch"
-                      autoComplete="organization"
-                      maxLength={40}
-                      className="w-full rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] px-4 py-3 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/20"
-                    />
+                    <h3 className="font-display text-2xl font-bold text-[#081C15]">
+                      Organizer Access Only
+                    </h3>
+                    <p className="mt-1 text-xs text-[#0B3D2E]/70">
+                      Enter the secret Organizer PIN to manage the circle, shuffle
+                      pairings, or view results.
+                    </p>
                   </div>
 
-                  <div>
+                  <div className="relative text-left">
                     <label
                       htmlFor="org-pin"
-                      className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
+                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#0B3D2E]/80"
                     >
-                      <KeyRound className="h-3.5 w-3.5 text-[#C62828]" />
-                      {orgMode === 'create'
-                        ? 'Set Organizer PIN / Password (keep private!)'
-                        : 'Organizer PIN / Password'}
+                      Organizer PIN
                     </label>
-                    <div className="relative">
-                      <input
-                        id="org-pin"
-                        type={showPin ? 'text' : 'password'}
-                        value={pinInput}
-                        onChange={(e) => {
-                          setPinInput(e.target.value);
-                          setFormError('');
-                        }}
-                        placeholder="4 to 32 characters"
-                        maxLength={32}
-                        autoComplete={
-                          orgMode === 'create' ? 'new-password' : 'current-password'
-                        }
-                        className="w-full rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] py-3 pl-4 pr-11 text-sm text-[#081C15] focus:border-[#D4AF37] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/20"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPin((s) => !s)}
-                        aria-label={showPin ? 'Hide Organizer PIN' : 'Show Organizer PIN'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#0B3D2E]/50 hover:text-[#0B3D2E]"
-                      >
-                        {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
+                    <input
+                      id="org-pin"
+                      name="organizerPin"
+                      type={showOrgPin ? 'text' : 'password'}
+                      value={orgPinInput}
+                      onChange={(e) => {
+                        setOrgPinInput(e.target.value);
+                        setFormError('');
+                      }}
+                      placeholder="Enter Organizer PIN"
+                      autoComplete="current-password"
+                      maxLength={32}
+                      className="w-full rounded-xl border border-[#0B3D2E]/20 bg-[#FFFDF7] py-3 pl-4 pr-11 text-center font-mono text-base tracking-[0.18em] text-[#081C15] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal focus:border-[#D4AF37] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowOrgPin((s) => !s)}
+                      aria-label={showOrgPin ? 'Hide Organizer PIN' : 'Show Organizer PIN'}
+                      className="absolute bottom-2.5 right-3 rounded-lg p-1 text-[#0B3D2E]/50 hover:text-[#0B3D2E]"
+                    >
+                      {showOrgPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
 
                   {formError && (
                     <p
                       role="alert"
-                      className="flex items-center gap-1.5 rounded-xl bg-[#C62828]/10 px-3.5 py-2.5 text-xs font-medium text-[#C62828]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#C62828]/10 px-3.5 py-2.5 text-xs font-medium text-[#C62828]"
                     >
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       {formError}
@@ -1333,20 +1200,21 @@ export default function ClassPortal({
                     disabled={submitting}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0B3D2E] px-7 py-3.5 text-sm font-bold text-[#FFFDF7] shadow-md transition hover:bg-[#14532D] disabled:opacity-60"
                   >
-                    <Sparkles className="h-4 w-4 text-[#F3DC8A]" />
-                    {orgMode === 'create'
-                      ? submitting
-                        ? 'Creating...'
-                        : 'Create Class Circle'
-                      : submitting
-                      ? 'Opening...'
-                      : 'Open Organizer Console'}
+                    <KeyRound className="h-4 w-4 text-[#F3DC8A]" />
+                    {submitting ? 'Verifying...' : 'Unlock Organizer Console'}
                   </button>
                 </form>
               </div>
             )}
           </div>
         </div>
+
+        {/* Always-visible Christmas Friend Circle Tally */}
+        <TallyCircleCard
+          circle={circle}
+          loading={loadingCircle}
+          onRefresh={onRefreshCircle}
+        />
       </div>
     </section>
   );

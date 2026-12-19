@@ -11,39 +11,26 @@ import ToastContainer from './components/Toast.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import {
   clearSessionToken,
-  createClass,
+  enterStudent,
   fetchSessionMe,
+  getCircle,
   getSavedSessionToken,
-  listClasses,
-  loginParticipant,
   logoutSession,
-  organizerAddParticipant,
-  organizerDeleteClass,
+  organizerAddStudent,
+  organizerClearCircle,
   organizerFetchAssignments,
   organizerGenerate,
-  organizerLogin,
+  organizerLoginWithPin,
   organizerRemoveParticipant,
   organizerResetAssignments,
-  organizerUnlockParticipant,
-  registerParticipant,
   revealMyFriend,
 } from './utils/supabaseApi.js';
 
-function getInitialClassFromUrl() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    return (params.get('class') || '').trim();
-  } catch {
-    return '';
-  }
-}
-
 export default function App() {
-  const [classes, setClasses] = useState([]);
-  const [loadingClasses, setLoadingClasses] = useState(true);
+  const [circle, setCircle] = useState(null);
+  const [loadingCircle, setLoadingCircle] = useState(true);
   const [session, setSession] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(() => Boolean(getSavedSessionToken()));
-  const [initialClassName] = useState(getInitialClassFromUrl);
 
   const [isAnimating, setIsAnimating] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
@@ -84,34 +71,38 @@ export default function App() {
     }
   }, []);
 
-  const refreshClasses = useCallback(async () => {
-    setLoadingClasses(true);
-    try {
-      const list = await listClasses();
-      setClasses(list);
-    } catch (err) {
-      notify({
-        type: 'error',
-        title: 'Could not load classes',
-        message: err.message || 'Check your connection and try again.',
-      });
-    } finally {
-      setLoadingClasses(false);
-    }
-  }, [notify]);
+  const refreshCircle = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoadingCircle(true);
+      try {
+        const data = await getCircle();
+        setCircle(data);
+      } catch (err) {
+        if (!silent) {
+          notify({
+            type: 'error',
+            title: 'Could not load circle',
+            message: err.message || 'Check your connection and try again.',
+          });
+        }
+      } finally {
+        setLoadingCircle(false);
+      }
+    },
+    [notify]
+  );
 
-  // Initial load: fetch class metadata + restore existing session
   useEffect(() => {
     let active = true;
 
     async function bootstrap() {
       try {
-        const list = await listClasses();
-        if (active) setClasses(list);
+        const data = await getCircle();
+        if (active) setCircle(data);
       } catch {
-        // silent initial retry via manual refresh
+        // silent initial load
       } finally {
-        if (active) setLoadingClasses(false);
+        if (active) setLoadingCircle(false);
       }
 
       const token = getSavedSessionToken();
@@ -122,9 +113,7 @@ export default function App() {
 
       try {
         const me = await fetchSessionMe(token);
-        if (active && me) {
-          setSession(me);
-        }
+        if (active && me) setSession(me);
       } catch {
         clearSessionToken();
         if (active) setSession(null);
@@ -147,7 +136,7 @@ export default function App() {
         notify({
           type: 'info',
           title: 'Session Expired',
-          message: 'Please sign in again with your Name, Class, and PIN.',
+          message: 'Please sign in again.',
         });
       }
       throw err;
@@ -159,11 +148,11 @@ export default function App() {
     try {
       const me = await fetchSessionMe();
       if (me) setSession(me);
-      await refreshClasses();
+      await refreshCircle({ silent: true });
       notify({
         type: 'info',
         title: 'Synced!',
-        message: 'Latest class status loaded from the cloud.',
+        message: 'Latest circle tally loaded.',
         duration: 2000,
       });
     } catch (err) {
@@ -173,80 +162,54 @@ export default function App() {
         notify({ type: 'error', title: 'Refresh failed', message: err.message });
       }
     }
-  }, [refreshClasses, handleSessionError, notify]);
+  }, [refreshCircle, handleSessionError, notify]);
 
-  const handleStudentRegister = useCallback(
-    async (className, name, pin) => {
-      const data = await registerParticipant(className, name, pin);
+  const handleEnterStudent = useCallback(
+    async (name, email) => {
+      const data = await enterStudent(name, email);
       setSession(data);
-      refreshClasses();
+      await refreshCircle({ silent: true });
       notify({
-        type: 'magic',
-        title: `Welcome to Class ${data.classInfo.name}! 🎄`,
-        message: `Registered as ${data.participant.name}. Your personal PIN keeps your match private!`,
-      });
-      setTimeout(() => scrollToSection('generate'), 120);
-    },
-    [refreshClasses, notify, scrollToSection]
-  );
-
-  const handleStudentLogin = useCallback(
-    async (className, name, pin) => {
-      const data = await loginParticipant(className, name, pin);
-      setSession(data);
-      notify({
-        type: 'success',
-        title: `Welcome back, ${data.participant.name}!`,
+        type: data.mode === 'registered' ? 'magic' : 'success',
+        title:
+          data.mode === 'registered'
+            ? `Welcome to the Circle, ${data.participant.name}! 🎄`
+            : `Welcome back, ${data.participant.name}!`,
         message: data.classInfo.isGenerated
-          ? 'Your Christmas Friend is ready to reveal!'
-          : 'Waiting for your organizer to shuffle the class.',
+          ? 'Your Christmas Friend is ready to unwrap!'
+          : 'You are now listed in the Christmas Friend Circle tally.',
       });
       setTimeout(() => scrollToSection('generate'), 120);
     },
-    [notify, scrollToSection]
-  );
-
-  const handleOrganizerCreate = useCallback(
-    async (className, organizerPin) => {
-      const data = await createClass(className, organizerPin);
-      setSession(data);
-      refreshClasses();
-      notify({
-        type: 'magic',
-        title: `Class ${data.classInfo.name} Created! 🎄`,
-        message: 'Share the class invite link so students can register from their phones.',
-        duration: 4200,
-      });
-      setTimeout(() => scrollToSection('generate'), 120);
-    },
-    [refreshClasses, notify, scrollToSection]
+    [refreshCircle, notify, scrollToSection]
   );
 
   const handleOrganizerLogin = useCallback(
-    async (className, organizerPin) => {
-      const data = await organizerLogin(className, organizerPin);
+    async (pin) => {
+      const data = await organizerLoginWithPin(pin);
       setSession(data);
+      await refreshCircle({ silent: true });
       notify({
         type: 'success',
-        title: `Organizer Console Unlocked`,
-        message: `Managing Class ${data.classInfo.name}.`,
+        title: 'Organizer Console Unlocked',
+        message: 'You have full organizer access.',
       });
       setTimeout(() => scrollToSection('generate'), 120);
     },
-    [notify, scrollToSection]
+    [refreshCircle, notify, scrollToSection]
   );
 
   const handleLogout = useCallback(async () => {
     await logoutSession();
     setSession(null);
-    refreshClasses();
+    await refreshCircle({ silent: true });
     notify({
       type: 'info',
       title: 'Signed Out',
-      message: 'Your session was securely ended.',
+      message: 'Your session has been securely ended.',
       duration: 2400,
     });
-  }, [refreshClasses, notify]);
+  }, [refreshCircle, notify]);
 
   const handleRevealMyFriend = useCallback(async () => {
     try {
@@ -263,32 +226,33 @@ export default function App() {
             }
           : prev
       );
+      refreshCircle({ silent: true });
       return data;
     } catch (err) {
       return handleSessionError(err);
     }
-  }, [handleSessionError]);
+  }, [handleSessionError, refreshCircle]);
 
   const handleOrganizerAddStudent = useCallback(
-    async (name, pin) => {
+    async (name, email) => {
       try {
-        const res = await organizerAddParticipant(name, pin);
+        const res = await organizerAddStudent(name, email);
         setSession((prev) => ({
           ...prev,
           classInfo: res.classInfo,
           participants: res.participants,
         }));
-        refreshClasses();
+        refreshCircle({ silent: true });
         notify({
           type: 'success',
-          title: 'Student Added',
-          message: `${name.trim()} joined Class ${res.classInfo.name}.`,
+          title: 'Member Added',
+          message: `${name.trim()} joined the Christmas Friend Circle.`,
         });
       } catch (err) {
         handleSessionError(err);
       }
     },
-    [refreshClasses, handleSessionError, notify]
+    [refreshCircle, handleSessionError, notify]
   );
 
   const handleOrganizerRemoveStudent = useCallback(
@@ -300,11 +264,11 @@ export default function App() {
           classInfo: res.classInfo,
           participants: res.participants,
         }));
-        refreshClasses();
+        refreshCircle({ silent: true });
         notify({
           type: 'info',
-          title: 'Student Removed',
-          message: `${name} was removed from the class roster.`,
+          title: 'Member Removed',
+          message: `${name} was removed from the circle.`,
           duration: 2200,
         });
       } catch (err) {
@@ -315,31 +279,7 @@ export default function App() {
         }
       }
     },
-    [refreshClasses, handleSessionError, notify]
-  );
-
-  const handleOrganizerUnlockStudent = useCallback(
-    async (id, name) => {
-      try {
-        const res = await organizerUnlockParticipant(id);
-        setSession((prev) => ({
-          ...prev,
-          participants: res.participants,
-        }));
-        notify({
-          type: 'success',
-          title: 'Account Unlocked',
-          message: `${name} can try entering their PIN again.`,
-        });
-      } catch (err) {
-        try {
-          handleSessionError(err);
-        } catch {
-          notify({ type: 'error', title: 'Unlock failed', message: err.message });
-        }
-      }
-    },
-    [handleSessionError, notify]
+    [refreshCircle, handleSessionError, notify]
   );
 
   const executeOrganizerGenerate = useCallback(async () => {
@@ -350,7 +290,7 @@ export default function App() {
         classInfo: res.classInfo,
         participants: res.participants,
       }));
-      refreshClasses();
+      refreshCircle({ silent: true });
       setIsAnimating(true);
     } catch (err) {
       try {
@@ -359,14 +299,14 @@ export default function App() {
         notify({ type: 'error', title: 'Could not shuffle', message: err.message });
       }
     }
-  }, [refreshClasses, handleSessionError, notify]);
+  }, [refreshCircle, handleSessionError, notify]);
 
   const handleOrganizerGenerate = useCallback(() => {
     if (session?.classInfo?.isGenerated) {
       setConfirmState({
-        title: `Regenerate Class ${session.classInfo.name}?`,
+        title: 'Regenerate All Assignments?',
         message:
-          'This will replace every existing pairing in this class with brand-new random matches and reset everyone’s reveal status.',
+          'This will replace every existing pairing with brand-new random matches and reset everyone’s reveal status.',
         confirmLabel: 'Yes, Regenerate',
         variant: 'default',
         onConfirm: () => {
@@ -388,11 +328,10 @@ export default function App() {
   }, [handleSessionError]);
 
   const handleRequestResetAssignments = useCallback(() => {
-    if (!session?.classInfo) return;
     setConfirmState({
-      title: `Reset Pairings for Class ${session.classInfo.name}?`,
+      title: 'Reset All Pairings?',
       message:
-        'All generated matches will be cleared and registration will reopen so latecomers can join. All existing students stay registered.',
+        'Generated matches will be cleared and signups will reopen so latecomers can join. All registered members stay in the circle.',
       confirmLabel: 'Yes, Reset Pairings',
       variant: 'danger',
       onConfirm: async () => {
@@ -404,11 +343,11 @@ export default function App() {
             classInfo: res.classInfo,
             participants: res.participants,
           }));
-          refreshClasses();
+          refreshCircle({ silent: true });
           notify({
             type: 'info',
             title: 'Pairings Reset',
-            message: `Class ${res.classInfo.name} is open for new signups again.`,
+            message: 'The circle is open for new members again.',
           });
         } catch (err) {
           try {
@@ -419,45 +358,47 @@ export default function App() {
         }
       },
     });
-  }, [session, refreshClasses, handleSessionError, notify]);
+  }, [refreshCircle, handleSessionError, notify]);
 
-  const handleRequestDeleteClass = useCallback(() => {
-    if (!session?.classInfo) return;
-    const clsName = session.classInfo.name;
+  const handleRequestClearCircle = useCallback(() => {
     setConfirmState({
-      title: `Delete Class ${clsName}?`,
+      title: 'Clear All Members & Pairings?',
       message:
-        'This permanently deletes this class, all student accounts in it, and all assignments from Supabase. This cannot be undone.',
-      confirmLabel: 'Yes, Delete Class',
+        'This removes every registered member and assignment from the circle so you can start completely fresh. Your Organizer PIN stays unchanged.',
+      confirmLabel: 'Yes, Clear Everything',
       variant: 'danger',
       onConfirm: async () => {
         setConfirmState(null);
         try {
-          await organizerDeleteClass();
-          setSession(null);
-          refreshClasses();
+          const res = await organizerClearCircle();
+          setSession((prev) => ({
+            ...prev,
+            classInfo: res.classInfo,
+            participants: res.participants,
+          }));
+          refreshCircle({ silent: true });
           notify({
             type: 'info',
-            title: 'Class Deleted',
-            message: `Class ${clsName} has been permanently removed.`,
+            title: 'Circle Cleared',
+            message: 'All members and pairings have been removed.',
           });
         } catch (err) {
           try {
             handleSessionError(err);
           } catch {
-            notify({ type: 'error', title: 'Delete failed', message: err.message });
+            notify({ type: 'error', title: 'Clear failed', message: err.message });
           }
         }
       },
     });
-  }, [session, refreshClasses, handleSessionError, notify]);
+  }, [refreshCircle, handleSessionError, notify]);
 
   const handleAnimationComplete = useCallback(() => {
     setIsAnimating(false);
     notify({
       type: 'magic',
       title: 'Ho Ho Ho! Magic Complete! 🎄',
-      message: 'Students can now log in on their own phones to reveal their match!',
+      message: 'Everyone can now sign in with their Name & Email to reveal their match!',
       duration: 4500,
     });
   }, [notify]);
@@ -480,28 +421,24 @@ export default function App() {
           <HowItWorks />
 
           <ClassPortal
-            key={`${session?.role || 'guest'}-${session?.classInfo?.id || 'none'}-${session?.classInfo?.generatedAt || 'unshuffled'}`}
-            classes={classes}
-            loadingClasses={loadingClasses}
-            onRefreshClasses={refreshClasses}
+            key={`${session?.role || 'guest'}-${session?.classInfo?.generatedAt || 'unshuffled'}`}
+            circle={circle}
+            loadingCircle={loadingCircle}
+            onRefreshCircle={() => refreshCircle()}
             session={session}
             sessionLoading={sessionLoading}
-            onStudentRegister={handleStudentRegister}
-            onStudentLogin={handleStudentLogin}
-            onOrganizerCreate={handleOrganizerCreate}
+            onEnterStudent={handleEnterStudent}
             onOrganizerLogin={handleOrganizerLogin}
             onLogout={handleLogout}
             onRefreshMe={handleRefreshMe}
             onRevealMyFriend={handleRevealMyFriend}
             onOrganizerAddStudent={handleOrganizerAddStudent}
             onOrganizerRemoveStudent={handleOrganizerRemoveStudent}
-            onOrganizerUnlockStudent={handleOrganizerUnlockStudent}
             onOrganizerGenerate={handleOrganizerGenerate}
             onOrganizerLoadAssignments={handleOrganizerLoadAssignments}
             onRequestResetAssignments={handleRequestResetAssignments}
-            onRequestDeleteClass={handleRequestDeleteClass}
+            onRequestClearCircle={handleRequestClearCircle}
             onNotify={notify}
-            initialClassName={initialClassName}
           />
         </main>
 
